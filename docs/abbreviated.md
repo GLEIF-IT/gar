@@ -172,7 +172,7 @@ kli ipex grant --name qvi \
 
 ## GIDA Part 6
 31. Then admit the credential as the two GIDA participants:
-  - GIDA1: `./scripts/admit-le-credential.sh`
+  - GIDA1: `./scripts/admit-le-credential.sh` (finds the latest LE grant itself; `./scripts/last-grant.sh` just shows it)
 
 32. Then create the GEDA (LE) registry:
  - GEDA1 & 2: `./scripts/create-registry.sh`  

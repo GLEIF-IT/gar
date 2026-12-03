@@ -32,8 +32,27 @@ PWD=$(pwd)
 source "$PWD/source.sh"
 set -u
 
-echo "Use 'kli vc list' to determine the SAID of the legal entity (LE) credential issued to this LE by the QVI"
-read -p "Enter the SAID of the legal entity (LE) credential issued to this LE by the QVI: " -r le_said
+passcode="$(security find-generic-password -w -a "${LOGNAME}" -s int-gar-passcode)"
+
+# The auth credential's `le` edge must be an LE credential this group AID holds: pick from those.
+les=()  # macOS /bin/bash 3.2: no mapfile
+while IFS= read -r line; do [ -n "${line}" ] && les+=("${line}"); done \
+  < <(gar_py le_credentials.py --name "${INT_GAR_NAME}" --passcode "${passcode}" --alias "${INT_GAR_AID_ALIAS}")
+if [ "${#les[@]}" -eq 0 ]; then
+  echo "No LE credential is held by ${INT_GAR_AID_ALIAS}: admit it first (admit-le-credential.sh)." >&2; exit 1
+fi
+echo "LE credentials held by ${INT_GAR_AID_ALIAS} (newest first):"
+for i in "${!les[@]}"; do
+  IFS=$'\t' read -r s iss dt st <<< "${les[$i]}"
+  echo "  $((i+1))) ${s}  from ${iss}  ${dt}  ${st}"
+done
+read -p "Which LE credential is the edge for this auth credential? [1-${#les[@]}, default 1]: " -r pick
+pick="${pick:-1}"
+if ! [[ "${pick}" =~ ^[0-9]+$ ]] || [ "${pick}" -lt 1 ] || [ "${pick}" -gt "${#les[@]}" ]; then
+  echo "invalid choice: ${pick}" >&2; exit 1
+fi
+le_said="$(cut -f1 <<< "${les[$((pick-1))]}")"
+gar_py le_credentials.py --name "${INT_GAR_NAME}" --passcode "${passcode}" --alias "${INT_GAR_AID_ALIAS}" --check "${le_said}"
 read -p "Enter your LEI : " -r lei
 read -p "Enter or Paste the AID of the recipient of the $(echo "${kind}" | tr a-z A-Z) credential: " -r person_aid
 read -p "Enter requested person legal name: " -r person_name

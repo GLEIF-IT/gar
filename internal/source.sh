@@ -40,6 +40,20 @@ function kli() {
 
 export -f kli
 
+# Run one of our python helpers in scripts/ with no tty, so its stdout is a clean byte stream.
+function gar_py() {
+  local script="$1"; shift
+  docker run -i --rm \
+    --entrypoint python3 \
+    -v "${HOME}"/.gar:/usr/local/var/keri \
+    -v "${INT_GAR_SCRIPT_DIR}":/scripts \
+    -v "${INT_GAR_DATA_DIR}":/data \
+    -e PYTHONWARNINGS="ignore::SyntaxWarning" \
+    "${KERI_IMAGE}" "/scripts/${script}" "$@"
+}
+
+export -f gar_py
+
 # Creates the passcode for your local keystore and saves it in your keychain.  Will not overwrite
 passcode="$(security find-generic-password -w -a "${LOGNAME}" -s int-gar-passcode 2> /dev/null)"
 if [ -z "${passcode}" ]; then

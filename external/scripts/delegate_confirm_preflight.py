@@ -167,6 +167,20 @@ def run(hby, args):
                 else:
                     print(line + "  STALE: already accepted, but delegate confirm would still offer it first")
                     print("        answer n if it appears, or run this again with --clear-stale to remove it")
+            # A rotation confirm cannot see: it is out of order (we are missing events before it) and no
+            # copy of it sits in the partially-signed escrow. Typical cause: our copy of the KEL is behind.
+            visible = {s.said for name, s, _ in esc if name.startswith("partially-signed")}
+            for name, s, _ in esc:
+                if name.startswith("out-of-order") and s.said not in visible \
+                        and (kever is None or s.sn > kever.sn):
+                    held = "nothing" if kever is None else f"only up to sn {kever.sn}"
+                    print(f"  FAIL: {s.ked['t']} s={s.ked['s']} is out of order: this keystore holds {held}, so "
+                          f"`delegate confirm` will never show it. Load the missing events and run this again:")
+                    oobi = contact.get("oobi", "<QVI OOBI URL>")
+                    print(f"        ./scripts/kli.sh oobi resolve --force --oobi {oobi} "
+                          f"--oobi-alias {contact.get('alias', '<alias>')}")
+                    passed = False
+                    break
         else:
             print("  nothing for this AID in escrow now")
 

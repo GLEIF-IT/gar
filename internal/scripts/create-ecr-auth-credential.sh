@@ -39,6 +39,13 @@ else
   echo "[\"${AID}\", \"${lei}\", \"${personLegalName}\", \"${engagementContextRole}\"]" | jq -f "${INT_GAR_SCRIPT_DIR}/ecr-auth-data.jq" > "${INT_GAR_DATA_DIR}/ecr-auth-data.json"
 fi
 
+# The `le` edge must be an LE credential this group AID holds, or create hangs after
+# "Sending TEL events" with the credential stuck in the missing-chain escrow.
+if ! gar_py le_credentials.py --name "${INT_GAR_NAME}" --passcode "${passcode}" --alias "${INT_GAR_AID_ALIAS}" --check "${le_said}"; then
+  echo "Not creating: fix the LE SAID (re-run prepare-auth-credential.sh ${k})." >&2
+  exit 1
+fi
+
 # Prepare the EDGES Section
 echo "\"${le_said}\"" | jq -f "${INT_GAR_SCRIPT_DIR}/ecr-auth-edges-filter.jq" > "${INT_GAR_DATA_DIR}/ecr-auth-edge-data.json"
 kli saidify --file /data/ecr-auth-edge-data.json
