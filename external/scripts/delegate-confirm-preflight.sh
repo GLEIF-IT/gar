@@ -8,6 +8,7 @@ set -eo pipefail
 ##                                                              ##
 ##  Usage:  delegate-confirm-preflight.sh                       ##
 ##          delegate-confirm-preflight.sh --delegate <QVI AID>  ##
+##          delegate-confirm-preflight.sh --poll 60   (longer)  ##
 ##                                                              ##
 ##  Checks that this keystore holds the QVI's current key       ##
 ##  state (without it the rotation never shows up in confirm),  ##
@@ -22,7 +23,7 @@ set -u
 
 passcode="$(security find-generic-password -w -a "${LOGNAME}" -s ext-gar-passcode)"
 
-docker run -it --rm \
+docker run -i --rm \
   --entrypoint python3 \
   -v "${HOME}/.gar":/usr/local/var/keri \
   -v "${EXT_GAR_SCRIPT_DIR}":/scripts \
@@ -30,5 +31,4 @@ docker run -it --rm \
   -e PYTHONWARNINGS="ignore::SyntaxWarning" \
   "${KERI_IMAGE}" \
   /scripts/delegate_confirm_preflight.py --name "${EXT_GAR_NAME}" --passcode "${passcode}" \
-    --alias "${EXT_GAR_AID_ALIAS}" "$@" \
-  | tr -d '\r'
+    --alias "${EXT_GAR_AID_ALIAS}" "$@"
